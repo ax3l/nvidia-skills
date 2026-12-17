@@ -101,8 +101,19 @@ else
     echo "  [missing] Verrou (valgrind --tool=verrou) — emulate FP32 on an unmodified CPU binary; fall back to probes and precision builds"
     MISSING=$((MISSING + 1))
 fi
-if have herbie || { have racket && racket -l herbie -e '' > /dev/null 2>&1; }; then
-    echo "  [OK]      Herbie: suggests more accurate rewrites of an expression"; PASS=$((PASS + 1))
+# Herbie is a Racket collection. `racket -l herbie` without a tool name exits
+# with an error by design, so look for the collection instead of running it.
+HERBIE_CMD=""
+if have racket && racket -e '(void (collection-path "herbie"))' > /dev/null 2>&1; then
+    HERBIE_CMD="racket -l herbie"
+    HERBIE_VERSION="$(racket -l herbie -- --version 2> /dev/null | head -1 || true)"
+elif have herbie; then
+    HERBIE_CMD="herbie"
+    HERBIE_VERSION="$(herbie --version 2> /dev/null | head -1 || true)"
+fi
+if [ -n "$HERBIE_CMD" ]; then
+    echo "  [OK]      ${HERBIE_VERSION:-Herbie} ($HERBIE_CMD shell): suggests more accurate rewrites of an expression"
+    PASS=$((PASS + 1))
 else
     echo "  [missing] Herbie (racket -l herbie) — reformulate by hand with references/reformulation-catalog.md"
     MISSING=$((MISSING + 1))
